@@ -8,7 +8,7 @@ Faithful population: every populated cell PRESERVES the template cell's native f
 
 Phase 1 (python-docx): token fill, table cells, narrative, trade breakdown, variations,
   cashflow table, consultants register, drafting-note strip, row trims, expired-date bold-red,
-  photo captions, appendix-marker cleanup, DRAFT marker.
+  photo captions, appendix-marker cleanup, risk-rating colour and case. No DRAFT marker.
 Phase 2 (zip/XML): site-photo image swap, cashflow chart cache, header/footer tokens.
 (--pdf): render the docx to PDF; if `compile_appendices` is set, append the contractor's
   claim + a Statutory-Declaration note after their Appendix dividers.
@@ -286,7 +286,7 @@ def qa_checks(docx_path, cfg):
                 if pred(t): return t
             except: pass
         return None
-    cert=find(lambda t: 'PROGRESS CERTIFICATE' in t.cell(0,0).text)
+    cert=find(lambda t: ('PROGRESS CERTIFICATE' in t.cell(0,0).text) or ('PROGRESS VALUATION NO' in t.cell(0,0).text.upper()))
     C={}
     if cert:
         for r in range(len(cert.rows)):
@@ -296,8 +296,10 @@ def qa_checks(docx_path, cfg):
         chk('Cert: Adjusted = Original + Approved variations', g('Adjusted Contract Sum'),(g('Original Contract Sum') or 0)+(g('Approved Variations') or 0))
         chk('Cert: Total works = Contract works + Variation works', g('Total Value of Works Completed'),(g('Contract Works Complete') or 0)+(g('Variation Works Complete') or 0))
         chk('Cert: Net this claim = Net value to date − Previous recommendation', g('Net Sum Recommended This Claim'),(g('Net Value of Payment to Date') or 0)-(g('Less: Previous Net Recommendation') or 0))
-        chk('Cert: GST = 10% of net this claim', g('GST'), round((g('Net Sum Recommended This Claim') or 0)*0.10,2))
-        chk('Cert: Net incl GST = net × 1.10', g('NET SUM INCL GST'), round((g('Net Sum Recommended This Claim') or 0)*1.10,2))
+        if g('GST') is not None:   # BDM reports are ex GST; the GST rows may be trimmed
+            chk('Cert: GST = 10% of net this claim', g('GST'), round((g('Net Sum Recommended This Claim') or 0)*0.10,2))
+        if g('NET SUM INCL GST') is not None:
+            chk('Cert: Net incl GST = net × 1.10', g('NET SUM INCL GST'), round((g('Net Sum Recommended This Claim') or 0)*1.10,2))
     # trade subtotal = certified contract works
     tb=find(lambda t: len(t.rows)>20 and t.cell(len(t.rows)-1,0).text.strip().lower()=='subtotal')
     if tb and cert:
@@ -338,6 +340,15 @@ def qa_checks(docx_path, cfg):
         if tot is not None:
             col=sum((_money(ds.cell(r,2).text) or 0) for r in range(1,tot))
             chk('Dev Summary: Σ Approved Variations column = displayed total (funded from contingency)', round(col,0), _money(ds.cell(tot,2).text), tol=2.0)
+    # §3.4 ratings follow the §5.1 risk matrix (unless the departure is stated against the risk)
+    rs=find(lambda t: [c.text.strip() for c in t.rows[0].cells][:4]==['Risk Item','Likelihood','Impact','Rating'])
+    if rs:
+        for ri in range(1,len(rs.rows)):
+            cells=[c.text.strip() for c in rs.rows[ri].cells]
+            lk,im,rt=(cells[1].upper(),cells[2].upper(),cells[3].upper())
+            if (lk,im) in RISK_MATRIX and rt in RISK_RATING_COLOURS:
+                ok = RISK_MATRIX[(lk,im)]==rt or 'departs from the matrix' in ' '.join(cells).lower()
+                chk('Risk matrix: §3.4 row %d rating %s = %s × %s' % (ri, rt.capitalize(), lk.capitalize(), im.capitalize()), 1.0 if ok else 0.0, 1.0, tol=0.0)
     return checks
 
 def write_qa(docx_path, checks):
@@ -357,27 +368,42 @@ def write_qa(docx_path, checks):
         if not ok: print('   FAIL:', name)
 
 
-# --- BDM standing drafting rule (CN-pending): risk-rating colour coding ---
-# LOW = green 1A4A2A, MEDIUM = amber 9D7B5B, HIGH = red B91C1C (bold).
-RISK_RATING_COLOURS = {"LOW": "1A4A2A", "MEDIUM": "9D7B5B", "HIGH": "B91C1C"}
+# --- Risk ratings (Form 425 R4, CN-2026-058) ---
+# Colours are the template's own: High = red A83232, Medium = amber B8750A, Low = green 2F7D4F (bold).
+# Ratings print in sentence case; any all-caps formatting is removed.
+RISK_RATING_COLOURS = {"LOW": "2F7D4F", "MEDIUM": "B8750A", "HIGH": "A83232"}
+RISK_MATRIX = {("HIGH","LOW"):"MEDIUM", ("HIGH","MEDIUM"):"HIGH", ("HIGH","HIGH"):"HIGH",
+               ("MEDIUM","LOW"):"LOW", ("MEDIUM","MEDIUM"):"MEDIUM", ("MEDIUM","HIGH"):"HIGH",
+               ("LOW","LOW"):"LOW", ("LOW","MEDIUM"):"LOW", ("LOW","HIGH"):"MEDIUM"}
+def _is_matrix_table(t):
+    try: return t.cell(0,0).text.strip().startswith("Likelihood")
+    except Exception: return False
 def colour_risk_ratings(d):
-    """Colour every risk-rating cell by its value per the BDM standing rule.
-    Whole-cell exact match only (LOW/MEDIUM/HIGH, any case), so prose that merely
-    contains the words is left untouched. Covers the Risk Level / Rating columns and
-    any Likelihood/Impact cells that use the same scale."""
+    """Colour and sentence-case every risk-rating cell. Whole-cell exact match only
+    (LOW/MEDIUM/HIGH, any case), so prose that merely contains the words is untouched.
+    Header rows are skipped, and so is the row-label column of the §5.1 matrix."""
     from docx.shared import RGBColor
+    from docx.oxml.ns import qn
     n = 0
     for t in d.tables:
-        for row in t.rows:
-            for cell in row.cells:
+        mat = _is_matrix_table(t)
+        for ri, row in enumerate(t.rows):
+            if ri == 0: continue
+            for ci, cell in enumerate(row.cells):
+                if mat and ci == 0: continue
                 key = cell.text.strip().upper()
                 if key in RISK_RATING_COLOURS:
                     rgb = RGBColor.from_string(RISK_RATING_COLOURS[key])
                     for p in cell.paragraphs:
                         for r in p.runs:
                             if r.text.strip():
+                                r.text = r.text.replace(r.text.strip(), r.text.strip().capitalize())
                                 r.font.color.rgb = rgb
                                 r.font.bold = True
+                                rPr = r._r.rPr
+                                if rPr is not None:
+                                    for tag in ("w:caps", "w:smallCaps"):
+                                        for e in rPr.findall(qn(tag)): rPr.remove(e)
                     n += 1
     return n
 
@@ -471,7 +497,7 @@ def build(args):
     ph=cfg.get('photos')
     if ph and ph.get('captions'):
         caps=ph['captions']; idx=0
-        for ti in ph.get('caption_tables',[24,25]):
+        for ti in ph.get('caption_tables',[25,26]):
             if ti>=len(d.tables): continue
             t=d.tables[ti]
             for r in range(len(t.rows)):
@@ -487,9 +513,8 @@ def build(args):
     justify_body(d)
     colour_risk_ratings(d)
 
-    draft=cfg.get('draft','DRAFT — FOR SENIOR PM / QS REVIEW — NOT FOR ISSUE')
-    p=d.tables[0].cell(0,0).add_paragraph(); run=p.add_run(draft)
-    run.bold=True; run.font.color.rgb=RGBColor(0xC0,0,0); run.font.size=Pt(11)
+    # No DRAFT marker is written (company CLAUDE.md §5, 15/9/26): the hold is a process, not a label.
+    # A 'draft' key left in an old config is ignored.
 
     cleanup_blank_paras(d)
 

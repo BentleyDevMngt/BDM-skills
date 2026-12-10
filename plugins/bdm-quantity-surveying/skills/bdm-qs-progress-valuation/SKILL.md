@@ -1,11 +1,11 @@
 ---
 name: bdm-qs-progress-valuation
-description: "Draft a BDM QS Monthly Progress Valuation Report (Form 425) - the financier's monthly drawdown report - from a building contractor's progress claim, the BDM valuation workbook, a site inspection and project documents. Trigger on 'prepare/draft the progress valuation report', 'monthly PV report', 'Form 425', 'QS progress report', 'progress valuation No.N', 'financier/lender monthly report', or when a builder's claim plus valuation workbook plus site photos are handed over for a monthly drawdown. Produces a DRAFT .docx and compiled PDF for Senior PM/QS review: a faithfully populated Form 425 (every cell keeps the template's own font and size) with native tables (Cost-to-Complete certificate, trade breakdown, variations), an S-curve cashflow chart, captioned site photos, bold-red expired insurance/approval dates, and the contractor's claim embedded as appendices. NOT for the Initial/Costing Report (Form 424 - use qs-initial-report) or the Progress Certificate (Form 335 - use progress-certificate-update)."
+description: "Draft a BDM QS Monthly Progress Valuation Report (Form 425) - the financier's monthly drawdown report - from a building contractor's progress claim, the BDM valuation workbook, a site inspection and project documents. Trigger on 'prepare/draft the progress valuation report', 'monthly PV report', 'Form 425', 'QS progress report', 'progress valuation No.N', 'financier/lender monthly report', or when a builder's claim plus valuation workbook plus site photos are handed over for a monthly drawdown. Produces a .docx held for Senior PM/QS review (no PDF until sign-off): a faithfully populated Form 425 (every cell keeps the template's own font and size) with native tables (Cost-to-Complete certificate, trade breakdown, variations), an S-curve cashflow chart, captioned site photos, bold-red expired insurance/approval dates, and the contractor's claim embedded as appendices. NOT for the Initial/Costing Report (Form 424 - use qs-initial-report) or the Progress Certificate (Form 335 - use progress-certificate-update)."
 ---
 
 # QS Monthly Progress Valuation Report (Form 425) — draft for financier
 
-**Revision: R5.0 · 2026-08** — skill revisions carry one decimal place: a scope change raises the whole number, a correction or refinement raises the decimal. The release history is in this skill's CHANGELOG (where it has one) and the repository CHANGELOG.
+**Revision: R5.1 · 2026-12** — skill revisions carry one decimal place: a scope change raises the whole number, a correction or refinement raises the decimal. The release history is in this skill's CHANGELOG (where it has one) and the repository CHANGELOG.
 
 ## What this does and why
 
@@ -33,8 +33,9 @@ on the page.
 ## Authority boundary (read first)
 
 BDM **drafts and recommends**; the Senior PM / QS or Director **decides, certifies and issues**.
-- Every output stays **DRAFT** (a DRAFT marker is written to the cover; filename carries
-  `_DRAFT`; never issue, never send to the financier).
+- Every output is **held** for review — never issued, never sent to the financier, never
+  PDF'd before sign-off. The hold is a process, not a label: no DRAFT marker on the page and no
+  `_DRAFT` in the filename (company CLAUDE.md §5, 15/9/26).
 - **Never invent** figures, dates, names, contract references or percentages. The certified
   building-works figures come **only** from the BDM valuation workbook / payment certificate.
 
@@ -131,13 +132,14 @@ above verify the contingency arithmetic ties out.
    `global_replacements`, `table_cells`, `para_set`, `trade_breakdown`, `variations`,
    `cashflow`, `consultants`, `dev_cost_table`, `expired_dates`, `trim_rows`, `remove_notes`,
    `trim_notes`, `row_bold`, `cell_size`, `photos`, `embed_appendices`,
-   `additional_appendices` (optional), `insert_rows`, `bold_shade_rows`, **`prior`** (carry-forward base), `draft`. Then:
+   `additional_appendices` (optional), `insert_rows`, `bold_shade_rows`, **`prior`** (carry-forward base). Then:
    ```
-   python scripts/build_pv_report.py --template "<latest 425 R2.docx>" \
+   python scripts/build_pv_report.py --template "<latest 425 R4.docx>" \
      --config "<map.json>" --photos "<OneNote.pdf | photo folder>" \
      --claimdir "<period>/Builder Claim" \
-     --out "<period>/<Project>_PV Report NN_DRAFT.docx" --pdf
+     --out "<period>/<YYYYMMDD>_<Project>_QS Progress Valuation Report No.NN.docx"
    ```
+   Do not pass `--pdf` for a report awaiting review.
 6. **The script** preserves template formatting, strips the template's drafting notes (TOC
    "update field", chart "Edit Data", the "send Alfred" note, "Note: where no consultant
    certificates… delete the rows…" → keep only the clean note), trims sample rows, renders any
@@ -158,13 +160,34 @@ above verify the contingency arithmetic ties out.
    certificate; adjusted contract sum = original + approved variations; trade-breakdown
    subtotal = certified contract works; every date/name/claim-number correct; **no
    `[placeholder]`, no drafting note, no template sample data, no formatting deviation**; expired
-   dates bold-red; photos embedded; DRAFT marker present; file opens cleanly; **the `_QA.txt` log shows all checks PASS**. Look at the
+   dates bold-red; photos embedded; risk ratings follow the §5.1 matrix; file opens cleanly; **the `_QA.txt` log shows all checks PASS**. Look at the
    rendered pages before reporting done.
-9. **File, clean up, present** the DRAFT (with `_DRAFT` in the name); in the hand-over message
+9. **File, clean up, present** the report (held, unissued); in the hand-over message
    list every judgement call, every requested-not-received item (Statutory Declaration,
    WorkCover / Home Warranty, expired consultant PI) and any figure to reconcile.
 
 
-## Risk-rating colour (BDM standing drafting rule)
+## Risk ratings — the §5.1 matrix (Form 425 R4, CN-2026-058)
 
-Every risk-rating value in the report is colour-coded by the rating word: **LOW = green `1A4A2A`, MEDIUM = amber `9D7B5B`, HIGH = red `B91C1C`** (bold). This is applied automatically by `colour_risk_ratings(d)` in `scripts/build_pv_report.py` (whole-cell exact match, so prose is untouched) and covers §1.0 Specific Risk Items, §3.4 Construction Risk Status (incl. Likelihood/Impact) and §5.0 Risk Assessment. Verification: confirm the rating cells render in the correct colours before reporting done.
+Every risk in §1.0 Specific Risk Items, §3.4 Construction Risk Status and §5.0 Risk Assessment
+is rated by combining its likelihood with its impact on the Financier:
+
+| Likelihood ↓ / Impact → | Low | Medium | High |
+|---|---|---|---|
+| **High** | Medium | High | High |
+| **Medium** | Low | Medium | High |
+| **Low** | Low | Low | Medium |
+
+- **Likelihood:** High — expected to happen, or already happening; Medium — could reasonably
+  happen; Low — unlikely.
+- **Impact on the Financier:** High — threatens completion, the security or the facility limit
+  (cost overrun beyond contingency, completion beyond the facility term, an insurance or approval
+  gap); Medium — affects drawdown timing or cost but can be absorbed within contingency or the
+  programme; Low — administrative, no material effect on cost, time or security.
+- Where the QS departs from the matrix (e.g. the borrower's track record with the Financier), say
+  so against the risk using the words "departs from the matrix", and give the reason.
+- §5.1 itself (tables 20 and 21) is fixed text: copy it through unchanged.
+- Ratings are written in sentence case. `colour_risk_ratings(d)` sets the template's own colours —
+  **High red `A83232`, Medium amber `B8750A`, Low green `2F7D4F`** (bold) — removes any all-caps
+  formatting, and skips header rows and the matrix's row labels. The QA log checks every §3.4 row
+  against the matrix.

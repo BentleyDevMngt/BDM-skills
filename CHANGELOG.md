@@ -15,6 +15,24 @@ Fixed / Retired. Until then, dated entries under `## Unreleased`.
 
 ## Unreleased
 
+### bdm-qs-progress-valuation R5.1 — 2026-12-10
+
+Follows Form 425 R4 (CN-2026-058, Director sign-off 10 December 2026): the new standard cover,
+taken from PR01 for 43 Bordeaux Parade, and §5.1 Risk Rating Method — a 3 × 3 likelihood ×
+impact-on-the-Financier matrix with level definitions. `template_map.md` re-verified against R4:
+the cover no longer has a layout table, so tables up to §5.0 are one lower than R3.1 and tables
+after §5.1 one higher (certificate 22, trade breakdown 23, variations 24, photo captions 25/26);
+paragraph references rewritten. `config_schema.md` examples moved to the R4 indices.
+`build_pv_report.py`: the DRAFT marker step is removed (company CLAUDE.md §5, 15/9/26; it wrote
+into the first table, which at R4 is the executive summary); photo-caption tables default to
+25/26; risk ratings take the template's colours (High A83232, Medium B8750A, Low green 2F7D4F),
+print in sentence case with all-caps formatting removed, and skip header rows and the matrix's
+row labels; the QA log checks every §3.4 rating against the matrix (a stated departure passes);
+the certificate is found by "PROGRESS VALUATION NO." and the GST checks run only where those rows
+remain, as BDM reports are ex GST. SKILL.md: revision line, the hold described as a process
+(no `_DRAFT`, no PDF before sign-off), a risk-rating section. Smoke-tested on the staged R4
+template; the full build was not run against a live project.
+
 ### Released 2026-10-30
 
 - **bdm-contract-admin 0.2.4** — progress-certificate-update R3.1: cost plus on released Form 335a

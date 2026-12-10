@@ -1,7 +1,7 @@
 {
   "name": "bdm-all",
   "description": "The complete BDM skills suite in one install - standards, contract administration, quantity surveying and project delivery. Installing this pulls all four BDM plugins and keeps them together on every update. BDM staff: install this one and nothing else.",
-  "version": "0.2.11",
+  "version": "0.2.12",
   "author": {
     "name": "Bentley Development Management"
   },
@@ -18,7 +18,7 @@
     },
     {
       "name": "bdm-quantity-surveying",
-      "version": ">=0.3.3"
+      "version": ">=0.3.4"
     },
     {
       "name": "bdm-project-delivery",

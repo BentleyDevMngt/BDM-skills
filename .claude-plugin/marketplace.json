@@ -10,7 +10,7 @@
       "name": "bdm-all",
       "source": "./plugins/bdm-all",
       "description": "Install this one. The complete BDM skills suite - standards, contract administration, quantity surveying and project delivery - in a single install that keeps all four plugins on the same revision.",
-      "version": "0.2.11",
+      "version": "0.2.12",
       "category": "standards",
       "author": {
         "name": "Bentley Development Management"
@@ -40,7 +40,7 @@
       "name": "bdm-quantity-surveying",
       "source": "./plugins/bdm-quantity-surveying",
       "description": "Quantity surveying and cost control - floor area schedules and take-offs (Form 405), financier initial and monthly progress valuation reports (Forms 424 / 425), head contract progress claims and the consultant fee register.",
-      "version": "0.3.3",
+      "version": "0.3.4",
       "category": "quantity surveying",
       "author": {
         "name": "Bentley Development Management"

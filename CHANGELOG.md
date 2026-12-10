@@ -15,6 +15,10 @@ Fixed / Retired. Until then, dated entries under `## Unreleased`.
 
 ## Unreleased
 
+### Released 2026-12-10
+
+- **bdm-quantity-surveying 0.3.4** — bdm-qs-progress-valuation R5.1: follow Form 425 R4 (CN-2026-058)
+
 ### bdm-qs-progress-valuation R5.1 — 2026-12-10
 
 Follows Form 425 R4 (CN-2026-058, Director sign-off 10 December 2026): the new standard cover,
